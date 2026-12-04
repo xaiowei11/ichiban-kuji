@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一番賞抽獎｜優化紀錄</title>
+<style>
+:root{--red:#c4161c; --deep:#7a0c10; --gold:#f6c744; --cream:#fff6e0; --ink:#2a1a14; --muted:#6b5a52}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"PingFang TC","Microsoft JhengHei","微軟正黑體","Noto Sans TC",Arial,sans-serif;
+  color:var(--ink); background:#fbf3e2; line-height:1.75;
+}
+header{
+  text-align:center; color:var(--cream); padding:40px 16px 34px;
+  background:radial-gradient(circle at 50% -20%,#e0282e 0,#8e0f14 60%,#5a070a 100%);
+}
+header h1{margin:0; font-size:clamp(30px,6vw,48px); letter-spacing:.14em; color:var(--gold); text-shadow:0 3px 0 #9b6a00}
+header p{margin:8px 0 0; opacity:.92}
+.links{margin-top:16px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+.links a{
+  color:var(--deep); background:linear-gradient(180deg,#ffe28a,#f0b21c); text-decoration:none; font-weight:800;
+  padding:8px 18px; border-radius:999px; box-shadow:0 3px 0 #9b6a00; font-size:14px;
+}
+.links a.alt{background:transparent; color:var(--cream); border:2px solid rgba(255,246,224,.55); box-shadow:none; padding:6px 16px}
+main{max-width:1000px; margin:0 auto; padding:28px 16px 60px}
+h2{font-size:clamp(22px,4vw,28px); margin:46px 0 6px; color:var(--deep)}
+h2 small{font-size:.55em; font-weight:700; color:var(--muted); margin-left:8px}
+h3{font-size:18px; margin:26px 0 8px; color:var(--red)}
+p{margin:8px 0}
+ul{margin:6px 0 6px 1.2em; padding:0}
+li{margin:4px 0}
+code{background:#f2e6c9; padding:1px 6px; border-radius:5px; font-size:.9em}
+.card{background:#fff; border-radius:16px; padding:18px 20px; box-shadow:0 2px 12px rgba(122,12,16,.1)}
+
+/* 版本時間軸 */
+.tl{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px}
+.tl .v{background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 12px rgba(122,12,16,.1); position:relative}
+.tl .v b{display:inline-block; background:var(--red); color:var(--gold); border-radius:99px; padding:1px 14px; font-size:18px}
+.tl .v.cur b{background:var(--gold); color:var(--deep)}
+.tl .v h4{margin:8px 0 4px; font-size:17px}
+.tl .v p{font-size:14px; color:var(--muted); margin:0}
+.tl .v a{font-size:14px}
+
+/* 前後對照 */
+.cmp{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:14px 0; align-items:start}
+.cmp figure{margin:0; background:#fff; border-radius:16px; padding:12px; box-shadow:0 2px 12px rgba(122,12,16,.1)}
+.cmp figure.after{outline:3px solid var(--gold)}
+.cmp img{width:100%; display:block; border-radius:10px; background:#7a0c10}
+.cmp figcaption{margin-top:8px; font-size:14px; color:var(--muted); text-align:center}
+.cmp .tag{display:inline-block; font-weight:800; font-size:13px; padding:1px 12px; border-radius:99px; margin-right:6px; color:#fff; background:#8a7b72}
+.cmp .after .tag{background:var(--red)}
+.cmp.three{grid-template-columns:repeat(3,1fr); gap:14px}
+.wide img{border-radius:12px}
+
+table{border-collapse:collapse; width:100%; background:#fff; border-radius:12px; overflow:hidden; font-size:15px}
+th,td{padding:9px 12px; text-align:left; border-bottom:1px solid #eadfc7; vertical-align:top}
+th{background:#f6e7bf; color:var(--deep)}
+.pill{display:inline-block; font-size:12px; font-weight:800; padding:1px 10px; border-radius:99px; background:#e9dcc0; color:var(--deep)}
+.note{font-size:13px; color:var(--muted); margin-top:6px}
+.res{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:14px 0}
+.res div{background:#fff; border-radius:14px; padding:14px; text-align:center; box-shadow:0 2px 12px rgba(122,12,16,.1)}
+.res b{display:block; font-size:30px; color:var(--red); font-family:Arial,sans-serif}
+.res span{font-size:13px; color:var(--muted)}
+footer{text-align:center; color:var(--muted); font-size:13px; padding:0 16px 40px}
+
+@media(max-width:760px){
+  .tl,.cmp,.cmp.three,.res{grid-template-columns:1fr}
+  .cmp img{max-width:420px; margin:0 auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>一番賞抽獎｜優化紀錄</h1>
+  <p>從 v1 到 v3：兩次優化的問題、設計機制、前後差異與驗證</p>
+  <div class="links">
+    <a href="index.html">▶ 玩最新版（v3）</a>
+    <a class="alt" href="v1.html">v1（優化前）</a>
+    <a class="alt" href="v2.html">v2（第一次優化後）</a>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>專案簡介</h2>
+    <p>仿日本「一番賞」的抽獎遊戲：票堆裡有 80 張抽獎券，玩家挑一張，抓住拉片往左撕開，揭曉 A～G 賞；抽走最後一張的人另外獲得 Last One 賞。</p>
+    <ul>
+      <li><b>中獎結果在洗牌時就決定</b>（Fisher–Yates 洗牌＋瀏覽器加密等級亂數），不是點了才抽，所以每張券的內容固定，順序公平。</li>
+      <li>撕券要真的拖拉：拉過 40% 自動撕開，沒拉夠會彈回；一旦開始拉就不能放回去，和實體一番賞一樣。</li>
+      <li>純前端、單一 HTML 檔，進度存在瀏覽器 <code>localStorage</code>；有 RWD，手機與橫放都可玩。</li>
+    </ul>
+
+    <div class="tl">
+      <div class="v"><b>v1</b><h4>基礎版</h4><p>票堆、撕券、獎項剩餘數、本輪抽獎紀錄。</p><p><a href="v1.html">開啟 v1</a></p></div>
+      <div class="v"><b>v2</b><h4>優化一：跨輪歷史</h4><p>歷史分頁、大獎第幾抽、A 賞平均抽數統計。</p><p><a href="v2.html">開啟 v2</a></p></div>
+      <div class="v cur"><b>v3</b><h4>優化二：圖鑑與成就</h4><p>獎品圖鑑、6 個成就、解鎖提示。</p><p><a href="index.html">開啟 v3（最新）</a></p></div>
+    </div>
+  </section>
+
+  <!-- ============ 優化一 ============ -->
+  <section>
+    <h2>優化一：跨輪抽獎歷史與大獎位置 <small>v1 → v2</small></h2>
+
+    <h3>發現的問題</h3>
+    <ul>
+      <li>v1 的「抽獎紀錄」只記<b>本輪</b>，按「重新洗牌」就整份清空，玩家無法回頭看以前抽到什麼。</li>
+      <li>看不出<b>大獎是第幾抽</b>被抽出來的，紀錄就是一長串流水帳。</li>
+      <li>沒有任何統計，無法判斷洗牌是否公平、大獎通常多久出現。</li>
+    </ul>
+
+    <h3>設計機制</h3>
+    <ul>
+      <li><b>存檔時機</b>：抽完整輪時自動存檔；中途按「重新洗牌」時也先存（至少抽過 1 張才存），標示「抽完」或「中途結束」。</li>
+      <li><b>「本輪」分頁</b>：最上方摘要列出 A、B、C 賞各是第幾抽出現（還沒出現就標「尚未出現」），清單中大獎以金色加 🎉 標出。</li>
+      <li><b>「歷史」分頁</b>：每一輪一張卡片，顯示日期、抽了幾張、大獎抽數、可展開的完整抽獎順序。</li>
+      <li><b>統計</b>：累計輪數與抽數；A 賞平均出現在第幾抽。<span class="pill">只計抽完的輪</span> 中途結束的輪會讓 A 賞「還沒出現」，若一起算會讓平均偏低，所以排除。</li>
+      <li>資料結構：<code>rounds = [{ start, end, total, complete, draws:[{ n, id }] }]</code>，存在 <code>localStorage</code>。</li>
+      <li>「清除歷史」要二次確認，避免誤按。</li>
+    </ul>
+
+    <h3>前後差異</h3>
+    <div class="cmp">
+      <figure><img src="img/v1-panel.jpg" alt="v1 的抽獎紀錄面板：只有一長串本輪清單" loading="lazy">
+        <figcaption><span class="tag">優化前 v1</span>只有本輪清單，大獎和其他獎一樣顯示，重新洗牌就清空</figcaption></figure>
+      <figure class="after"><img src="img/v2-cur-panel.jpg" alt="v2 的本輪分頁：頂端摘要大獎第幾抽，大獎金色標示" loading="lazy">
+        <figcaption><span class="tag">優化後 v2</span>「本輪」多了大獎摘要（A 賞第 9 抽），大獎金色標示</figcaption></figure>
+    </div>
+    <div class="cmp">
+      <figure><img src="img/v1-main-top.jpg" alt="v1 整體畫面" loading="lazy">
+        <figcaption><span class="tag">優化前 v1</span>整體畫面（沒有分頁，也沒有歷史）</figcaption></figure>
+      <figure class="after"><img src="img/v2-hist-panel.jpg" alt="v2 的歷史分頁：多輪卡片與 A 賞平均統計" loading="lazy" style="max-width:420px;margin:0 auto">
+        <figcaption><span class="tag">優化後 v2</span>新增「歷史」分頁：每輪卡片、大獎抽數、A 賞平均出現位置</figcaption></figure>
+    </div>
+
+    <h3>驗證</h3>
+    <table>
+      <tr><th style="width:36%">測試</th><th>結果</th></tr>
+      <tr><td>實際用介面抽 3 張（第 2 抽中 A 賞）→ 按重新洗牌</td><td>歷史新增 1 筆「中途結束」，<code>draws</code> 為 G、A、F，本輪摘要顯示「A 賞第 2 抽」，新一輪歸零</td></tr>
+      <tr><td>其餘票標為已抽，再用介面抽最後一張</td><td>自動存成「抽完」的一輪；之後按重新洗牌不會重複存</td></tr>
+      <tr><td>重新整理頁面</td><td>歷史仍在</td></tr>
+      <tr><td>洗牌公平性（模擬 10,000 輪，與遊戲相同的洗牌演算法）</td><td>A 賞平均出現在第 <b>40.26</b> 抽，理論值 40.5，差距在一個標準誤（約 0.23）內；每 10 抽一區的出現機率介於 12.1%～13.1%（理想值 12.5%）</td></tr>
+    </table>
+    <p class="note">說明：上面 v2、v3 的歷史截圖是用固定亂數產生的「示範資料」（4 輪），為了讓畫面有內容可看；功能驗證則是實際操作介面的結果。</p>
+  </section>
+
+  <!-- ============ 優化二 ============ -->
+  <section>
+    <h2>優化二：獎品圖鑑與成就 <small>v2 → v3</small></h2>
+
+    <h3>發現的問題</h3>
+    <ul>
+      <li>v2 的歷史只是「流水帳」，玩家看完沒有任何回饋；抽完一輪就結束，<b>沒有繼續玩的理由</b>。</li>
+      <li>8 種獎品沒有「收集」的概念，抽到什麼都只是當下看一眼。</li>
+    </ul>
+
+    <h3>設計機制</h3>
+    <ul>
+      <li><b>圖鑑</b>：8 格（A～G 賞＋Last One 賞）。沒抽過的是灰色剪影「？？？」，抽到後點亮並顯示跨輪累計次數，上方顯示「已收集 N / 8」。</li>
+      <li><b>成就</b>：6 個，達成時從畫面下方跳出提示，列表顯示解鎖時間，未解鎖的上鎖並淡化。</li>
+      <li><b>資料來源只有一份</b>：圖鑑和成就全部由第一次優化存下的 <code>rounds</code>（加上正在進行的這一輪）推算出來，不另外存一份計數，才不會兩邊對不起來。只有「成就解鎖時間」另存。</li>
+      <li>「清除歷史」會一併清空圖鑑與成就，確認視窗有說明，避免資料不一致。</li>
+    </ul>
+    <table>
+      <tr><th style="width:26%">成就</th><th>條件</th></tr>
+      <tr><td>🎟️ 初次抽獎</td><td>抽出第一張券</td></tr>
+      <tr><td>🍀 歐皇降臨</td><td>某一輪前 5 抽就中 A 賞或 B 賞</td></tr>
+      <tr><td>🌧️ 非酋修行</td><td>某一輪抽了 40 張，卻都沒中 A、B、C 賞</td></tr>
+      <tr><td>🌈 七賞齊聚</td><td>A 到 G 賞都至少抽過一次（跨輪累計）</td></tr>
+      <tr><td>🔁 常客</td><td>累計玩過 3 輪</td></tr>
+      <tr><td>👑 Last One 持有者</td><td>抽走某一輪的最後一張券</td></tr>
+    </table>
+
+    <h3>前後差異</h3>
+    <div class="cmp three">
+      <figure><img src="img/v2-hist-panel.jpg" alt="v2 只有本輪與歷史兩個分頁" loading="lazy">
+        <figcaption><span class="tag">優化前 v2</span>只有「本輪」「歷史」兩個分頁</figcaption></figure>
+      <figure class="after"><img src="img/v3-dex-panel.jpg" alt="v3 的圖鑑分頁，8 種獎品點亮並顯示累計次數" loading="lazy">
+        <figcaption><span class="tag">優化後 v3</span>新增「圖鑑」：獎品點亮與累計次數</figcaption></figure>
+      <figure class="after"><img src="img/v3-ach-panel.jpg" alt="v3 的成就分頁，已解鎖與未解鎖" loading="lazy">
+        <figcaption><span class="tag">優化後 v3</span>新增「成就」：已解鎖／未解鎖</figcaption></figure>
+    </div>
+    <div class="cmp wide" style="grid-template-columns:1fr">
+      <figure class="after"><img src="img/demo-result.jpg" alt="v3 抽中 A 賞並跳出成就解鎖提示" loading="lazy">
+        <figcaption><span class="tag">優化後 v3</span>抽中 A 賞：撒彩帶，並在畫面下方跳出「解鎖成就：歐皇降臨」</figcaption></figure>
+    </div>
+
+    <h3>驗證</h3>
+    <table>
+      <tr><th style="width:36%">測試</th><th>結果</th></tr>
+      <tr><td>全新狀態，用介面抽到 A 賞（第 1 抽）</td><td>同時解鎖「初次抽獎」「歐皇降臨」，提示依序跳出；圖鑑 1 / 8，A 賞 ×1，其餘為剪影</td></tr>
+      <tr><td>重新整理頁面</td><td>圖鑑與成就保留</td></tr>
+      <tr><td>各版本互不干擾</td><td>v1、v2、v3 各用自己的儲存鍵，三個版本可以並存、各玩各的</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>RWD（手機也能玩）</h2>
+    <p>≥ 900px 為兩欄（票堆在左、獎項與紀錄在右）；窄螢幕改單欄；≤ 360px 縮小票面；手機橫放時高度很矮，抽獎視窗會縮小以免被切掉。已用 375、390、667×375、768、1100 寬度檢查，沒有橫向捲動。</p>
+    <div class="cmp" style="grid-template-columns:minmax(0,260px)"><figure class="after"><img src="img/demo-mobile.jpg" alt="手機版畫面" loading="lazy"><figcaption>手機版（390 寬）</figcaption></figure></div>
+  </section>
+
+  <section>
+    <h2>結語</h2>
+    <p>兩次優化都是從「玩家看到什麼、缺什麼」出發：第一次補上<b>回顧</b>（歷史與大獎位置），第二次在回顧之上加入<b>動機</b>（收集與成就）。第二次直接重用第一次存下的資料，所以每次優化都是在前一版的基礎上疊加，而不是重做。</p>
+  </section>
+</main>
+<footer>版本檔案：<code>index.html</code>（v3，最新）・<code>v2.html</code>・<code>v1.html</code>・<code>records.html</code></footer>
+</body>
+</html>
