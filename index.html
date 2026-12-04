@@ -146,6 +146,56 @@ li.lastone .tag{background:#111; color:var(--gold); border:1px solid var(--gold)
 @keyframes pulse{50%{box-shadow:0 0 0 10px rgba(246,199,68,.35),0 6px 12px rgba(0,0,0,.4)}}
 .actions{display:flex; gap:12px; min-height:48px}
 #confetti{position:fixed; inset:0; z-index:60; pointer-events:none}
+/* ---------- v2：版本列、分頁、跨輪歷史 ---------- */
+.vbar{margin-top:10px; font-size:13px; opacity:.92}
+.vbar a{color:var(--gold)}
+.vbar b{background:var(--gold); color:var(--deep); border-radius:99px; padding:1px 10px; margin:0 4px}
+.seg{display:flex; gap:6px; margin-bottom:12px}
+.seg button{
+  flex:1; font:inherit; font-weight:800; font-size:14px; cursor:pointer; padding:7px 0; border-radius:999px;
+  border:2px solid rgba(246,199,68,.5); background:transparent; color:var(--cream);
+}
+.seg button.on{background:var(--gold); color:var(--deep); border-color:var(--gold)}
+.bigsum{font-size:13px; line-height:2; margin-bottom:10px; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.08)}
+.bigsum .tag{min-width:48px; margin-right:6px; padding:1px 6px}
+.dim{opacity:.55}
+li.big .pt{font-weight:800; color:var(--gold)}
+.stats{font-size:13px; line-height:1.7; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.08); margin-bottom:10px}
+.stats b{color:var(--gold); font-size:16px}
+.round{border:1px solid rgba(246,199,68,.35); border-radius:10px; padding:10px; margin-bottom:10px; font-size:13px}
+.rhead{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.rhead .st{margin-left:auto; font-size:12px; padding:1px 8px; border-radius:99px; background:rgba(255,255,255,.15)}
+.rhead .st.ok{background:#119c6a}
+.round .bigsum{margin:8px 0 0; padding:6px 8px}
+.round summary{cursor:pointer; margin-top:8px; opacity:.85}
+.seq{display:flex; flex-wrap:wrap; gap:4px; margin-top:8px}
+.chip{font:700 11px Arial,sans-serif; color:#fff; padding:2px 6px; border-radius:5px}
+#pane-hist{max-height:430px; overflow:auto; padding-right:4px}
+#btnClearHist{margin-top:4px; width:100%}
+
+/* ---------- v3：圖鑑、成就、提示 ---------- */
+.seg button{font-size:13px; padding:7px 0}
+.dex{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:6px}
+.dex .cell{border-radius:10px; padding:8px 2px; text-align:center; background:rgba(255,255,255,.1); border:2px solid var(--c); font-size:12px; line-height:1.35}
+.dex .cell span{display:block}
+.dex .cell .e{font-size:30px; line-height:1.2}
+.dex .cell .nm{font-weight:800}
+.dex .cell .x{opacity:.85}
+.dex .cell.lock{border-color:rgba(255,255,255,.22); border-style:dashed; background:rgba(0,0,0,.18)}
+.dex .cell.lock .e{filter:grayscale(1); opacity:.5}
+.dex .cell.lock .nm,.dex .cell.lock .x{opacity:.6}
+.achs li{align-items:flex-start}
+.achs .ic{flex:none; width:30px; text-align:center; font-size:22px; line-height:1.2}
+.achs .nm{font-weight:800}
+.achs .ds{font-size:12px; opacity:.8; line-height:1.4}
+.achs li.lock{opacity:.55}
+#toast{
+  position:fixed; left:50%; bottom:28px; z-index:70; transform:translate(-50%,20px); opacity:0; pointer-events:none;
+  background:var(--gold); color:var(--deep); font-weight:800; padding:10px 22px; border-radius:999px;
+  box-shadow:0 8px 24px rgba(0,0,0,.45); transition:opacity .35s, transform .35s; text-align:center; max-width:90vw;
+}
+#toast.show{opacity:1; transform:translate(-50%,0)}
+
 /* 手機橫放等矮螢幕：縮小抽獎券，避免內容被切掉 */
 @media(max-height:520px){
   #overlay{gap:8px; padding:8px; overflow:auto; justify-content:flex-start}
@@ -174,6 +224,7 @@ li.lastone .tag{background:#111; color:var(--gold); border:1px solid var(--gold)
 <header>
   <h1>一番賞</h1>
   <p>從票堆裡挑一張你的幸運券，拉開它，看看是什麼獎！</p>
+  <nav class="vbar">目前版本<b>v3</b>・<a href="v1.html">v1</a>・<a href="v2.html">v2</a>・<a href="records.html">優化紀錄</a></nav>
 </header>
 
 <main>
@@ -196,7 +247,29 @@ li.lastone .tag{background:#111; color:var(--gold); border:1px solid var(--gold)
     </section>
     <section class="panel">
       <h2>抽獎紀錄</h2>
-      <ul class="list" id="history"></ul>
+      <div class="seg">
+        <button class="on" data-t="cur">本輪</button>
+        <button data-t="hist">歷史</button>
+        <button data-t="dex">圖鑑</button>
+        <button data-t="ach">成就</button>
+      </div>
+      <div id="pane-cur" data-pane="cur">
+        <div class="bigsum" id="bigSum"></div>
+        <ul class="list" id="history"></ul>
+      </div>
+      <div id="pane-hist" data-pane="hist" hidden>
+        <div class="stats" id="stats"></div>
+        <div id="rounds"></div>
+        <button class="btn ghost" id="btnClearHist">清除歷史</button>
+      </div>
+      <div id="pane-dex" data-pane="dex" hidden>
+        <div class="stats" id="dexStat"></div>
+        <div class="dex" id="dex"></div>
+      </div>
+      <div id="pane-ach" data-pane="ach" hidden>
+        <div class="stats" id="achStat"></div>
+        <ul class="list achs" id="achList"></ul>
+      </div>
     </section>
   </aside>
 </main>
@@ -215,6 +288,7 @@ li.lastone .tag{background:#111; color:var(--gold); border:1px solid var(--gold)
   </div>
 </div>
 <canvas id="confetti"></canvas>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* ============================================================
@@ -231,11 +305,13 @@ const PRIZES = [
   { id:'F', name:'F賞', title:'橡膠掛飾',         emoji:'🔑', count:16, color:'#e8761a', fx:40,  desc:'掛在包包或鑰匙圈上' },
   { id:'G', name:'G賞', title:'角色貼紙組',       emoji:'🌟', count:42, color:'#6b7280', fx:25,  desc:'參加獎，每張都有獎！' },
 ];
+// 哪些算「大獎」（紀錄裡會標出是第幾抽抽中的）
+const BIG_IDS = ['A', 'B', 'C'];
 // 抽走「最後一張券」的人，額外獲得這個獎
 const LAST_ONE = { id:'LAST', name:'Last One賞', title:'特別色限定公仔', emoji:'👑', color:'#b8860b', fx:320, desc:'只有最後一張的人拿得到' };
 /* ============================================================ */
 
-const STORE = 'ichiban-kuji-v1';
+const STORE = 'ichiban-kuji-v3';
 const $ = s => document.querySelector(s);
 const PRIZE_BY_ID = Object.fromEntries(PRIZES.map(p => [p.id, p]));
 const TOTAL = PRIZES.reduce((a, p) => a + p.count, 0);
@@ -254,7 +330,7 @@ function shuffle(a){
 function newState(){
   const order = [];
   PRIZES.forEach(p => { for (let i = 0; i < p.count; i++) order.push(p.id); });
-  return { sig:SIG, order:shuffle(order), drawn:{}, history:[], lastDone:false };
+  return { sig:SIG, order:shuffle(order), drawn:{}, history:[], lastDone:false, startedAt:Date.now(), archived:false };
 }
 function load(){
   try{
@@ -267,6 +343,75 @@ function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch
 let state = load();
 const drawnCount = () => Object.keys(state.drawn).length;
 const remainingOf = id => state.order.reduce((n, pid, i) => n + (pid === id && !state.drawn[i] ? 1 : 0), 0);
+
+/* ---------- v2：跨輪歷史 ---------- */
+const ROUNDS_KEY = 'ichiban-kuji-v3-rounds';
+let rounds = (() => { try{ return JSON.parse(localStorage.getItem(ROUNDS_KEY)) || []; }catch(e){ return []; } })();
+const saveRounds = () => { try{ localStorage.setItem(ROUNDS_KEY, JSON.stringify(rounds)); }catch(e){} };
+const BIG = PRIZES.filter(p => BIG_IDS.includes(p.id));
+// 本輪依抽的先後順序的紀錄（state.history 是新的在前，所以要反轉）
+const curDraws = () => state.history.filter(h => h.id !== 'LAST').slice().reverse().map(h => ({ n:h.n, id:h.id }));
+// 把這一輪存進歷史（只存一次；一張都沒抽就不存）
+function archiveRound(){
+  if (state.archived || drawnCount() === 0) return;
+  rounds.push({ start:state.startedAt || Date.now(), end:Date.now(), total:TOTAL, draws:curDraws(), complete:drawnCount() === TOTAL });
+  state.archived = true; saveRounds(); save();
+}
+
+/* ---------- v3：圖鑑與成就（資料全部由歷史算出來） ---------- */
+const ACH_KEY = 'ichiban-kuji-v3-ach';
+let unlocked = (() => { try{ return JSON.parse(localStorage.getItem(ACH_KEY)) || {}; }catch(e){ return {}; } })();
+// 全部輪次：已存檔的 + 正在進行、還沒存檔的這一輪
+const allRounds = () => rounds.concat(state.archived ? [] : [{ draws:curDraws(), complete:false }]);
+// 圖鑑：每個獎累計抽到幾次；Last One 賞 = 抽完的輪數
+function collection(){
+  const c = { LAST:0 };
+  PRIZES.forEach(p => { c[p.id] = 0; });
+  allRounds().forEach(r => r.draws.forEach(d => { c[d.id]++; }));
+  c.LAST = rounds.filter(r => r.complete).length;
+  return c;
+}
+const ACHS = [
+  { id:'first',   ic:'🎟️', name:'初次抽獎',       desc:'抽出第一張券',
+    test:(rs) => rs.some(r => r.draws.length >= 1) },
+  { id:'lucky',   ic:'🍀', name:'歐皇降臨',       desc:'某一輪前 5 抽就中 A 賞或 B 賞',
+    test:(rs) => rs.some(r => r.draws.some(d => d.n <= 5 && (d.id === 'A' || d.id === 'B'))) },
+  { id:'unlucky', ic:'🌧️', name:'非酋修行',       desc:'某一輪抽了 40 張，卻都沒中 A、B、C 賞',
+    test:(rs) => rs.some(r => r.draws.length >= 40 && !r.draws.some(d => d.n <= 40 && BIG_IDS.includes(d.id))) },
+  { id:'seven',   ic:'🌈', name:'七賞齊聚',       desc:'A 到 G 賞都至少抽過一次（跨輪累計）',
+    test:(rs, col) => PRIZES.every(p => col[p.id] > 0) },
+  { id:'rounds3', ic:'🔁', name:'常客',           desc:'累計玩過 3 輪',
+    test:(rs) => rs.filter(r => r.draws.length).length >= 3 },
+  { id:'last',    ic:'👑', name:'Last One 持有者', desc:'抽走某一輪的最後一張券',
+    test:(rs) => rs.some(r => r.complete) },
+];
+function evaluateAch(silent){
+  const rs = allRounds(), col = collection(), fresh = [];
+  ACHS.forEach(a => { if (!unlocked[a.id] && a.test(rs, col)){ unlocked[a.id] = Date.now(); fresh.push(a); } });
+  if (!fresh.length) return;
+  try{ localStorage.setItem(ACH_KEY, JSON.stringify(unlocked)); }catch(e){}
+  if (!silent) fresh.forEach((a, i) => setTimeout(() => toast('🏆 解鎖成就：' + a.name), i * 2700));
+}
+let toastTimer;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function renderDex(){
+  const col = collection(), items = PRIZES.concat([LAST_ONE]);
+  $('#dexStat').innerHTML = `已收集 <b>${items.filter(p => col[p.id] > 0).length}</b> / ${items.length} 種獎品<span class="dim">（跨輪累計）</span>`;
+  $('#dex').innerHTML = items.map(p => {
+    const n = col[p.id];
+    return `<div class="cell ${n ? '' : 'lock'}" style="--c:${p.color}">
+      <span class="e">${n ? p.emoji : '❔'}</span><span class="nm">${n ? p.name : '？？？'}</span>
+      <span class="x">${n ? '×' + n : '未獲得'}</span></div>`;
+  }).join('');
+  $('#achStat').innerHTML = `已解鎖 <b>${ACHS.filter(a => unlocked[a.id]).length}</b> / ${ACHS.length} 個成就`;
+  $('#achList').innerHTML = ACHS.map(a => `<li class="${unlocked[a.id] ? '' : 'lock'}">
+    <span class="ic">${unlocked[a.id] ? a.ic : '🔒'}</span>
+    <div><div class="nm">${a.name}</div><div class="ds">${a.desc}${unlocked[a.id] ? '・' + fmt(unlocked[a.id]) : ''}</div></div></li>`).join('');
+}
 
 /* ---------- 畫面 ---------- */
 function renderBoard(){
@@ -306,14 +451,47 @@ function renderSide(){
       <span class="pt">${LAST_ONE.emoji} ${LAST_ONE.title}</span>
       <span class="cnt">${state.lastDone ? '已送出' : '待定'}</span></li>`;
 
+  const isBig = h => h.id !== 'LAST' && BIG_IDS.includes(h.id);
   $('#history').innerHTML = state.history.length
     ? state.history.map(h => {
         const p = h.id === 'LAST' ? LAST_ONE : PRIZE_BY_ID[h.id];
-        return `<li><span class="n">${h.id === 'LAST' ? '★' : '第' + h.n + '抽'}</span>
+        return `<li class="${isBig(h) ? 'big' : ''}"><span class="n">${h.id === 'LAST' ? '★' : '第' + h.n + '抽'}</span>
           <span class="tag" style="background:${h.id === 'LAST' ? '#111;color:#f6c744' : p.color}">${p.name}</span>
-          <span class="pt">${p.title}</span></li>`;
+          <span class="pt">${isBig(h) ? '🎉 ' : ''}${p.title}</span></li>`;
       }).join('')
     : '<li class="empty">還沒有人抽，快選一張吧</li>';
+  $('#bigSum').innerHTML = bigSummary(curDraws());
+  renderHist();
+  renderDex();
+}
+// 大獎出現在第幾抽（本輪與歷史卡片共用）
+function bigSummary(draws){
+  return BIG.map(p => {
+    const ns = draws.filter(d => d.id === p.id).map(d => d.n);
+    return `<div><span class="tag" style="background:${p.color}">${p.name}</span>${
+      ns.length ? ns.map(n => '第 ' + n + ' 抽').join('、') : '<span class="dim">尚未出現</span>'}</div>`;
+  }).join('');
+}
+const pad2 = n => String(n).padStart(2, '0');
+const fmt = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+function renderHist(){
+  const first = BIG_IDS[0];
+  const full = rounds.filter(r => r.complete);
+  const pos = full.map(r => (r.draws.find(d => d.id === first) || {}).n).filter(Boolean);
+  const avg = pos.length ? (pos.reduce((a, b) => a + b, 0) / pos.length).toFixed(1) : '—';
+  const theory = ((TOTAL + 1) / (PRIZE_BY_ID[first].count + 1)).toFixed(1);
+  $('#stats').innerHTML = `累計 <b>${rounds.length}</b> 輪・共抽 <b>${rounds.reduce((a, r) => a + r.draws.length, 0)}</b> 張<br>
+    ${first}賞平均出現在第 <b>${avg}</b> 抽 <span class="dim">（只計抽完的 ${full.length} 輪；理論值 ${theory}）</span>`;
+  $('#rounds').innerHTML = rounds.length
+    ? rounds.map((r, i) => `<div class="round">
+        <div class="rhead"><b>第 ${i + 1} 輪</b><span class="dim">${fmt(r.start)}</span>
+          <span class="st ${r.complete ? 'ok' : ''}">${r.complete ? '抽完' : '中途結束'}</span></div>
+        <div>抽了 ${r.draws.length} / ${r.total} 張</div>
+        <div class="bigsum">${bigSummary(r.draws)}</div>
+        <details><summary>完整抽獎順序</summary><div class="seq">${
+          r.draws.map(d => `<span class="chip" style="background:${PRIZE_BY_ID[d.id].color}">${d.n}・${d.id}</span>`).join('')
+        }</div></details></div>`).reverse().join('')
+    : '<div class="empty" style="margin-bottom:10px">還沒有歷史。抽完一輪，或按「重新洗牌」，這一輪就會存進來。</div>';
 }
 function renderAll(){ renderBoard(); renderSide(); }
 
@@ -384,8 +562,9 @@ function finish(){
     state.lastDone = true;
     pendingLast = true;
     state.history.unshift({ n:'★', ticket:cur, id:'LAST' });
+    archiveRound();
   }
-  save(); renderAll();
+  save(); evaluateAch(false); renderAll();
   face.classList.add('win');
   face.style.setProperty('--glow', p.color);
   hint.textContent = `恭喜抽中「${p.name}」${p.title}！`;
@@ -447,8 +626,8 @@ $('#btnRandom').addEventListener('click', () => {
   openTicket(free[crypto.getRandomValues(new Uint32Array(1))[0] % free.length]);
 });
 $('#btnReset').addEventListener('click', () => {
-  if (!confirm('確定要重新洗牌嗎？目前的抽獎紀錄會全部清空。')) return;
-  state = newState(); save(); renderAll();
+  if (!confirm('確定要重新洗牌嗎？這一輪會先存進「歷史」分頁。')) return;
+  archiveRound(); state = newState(); save(); renderAll();
 });
 
 /* ---------- 彩帶 ---------- */
@@ -482,6 +661,19 @@ function tick(){
   if (parts.length) requestAnimationFrame(tick); else running = false;
 }
 
+/* ---------- 紀錄面板分頁 ---------- */
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-pane]').forEach(el => { el.hidden = el.dataset.pane !== b.dataset.t; });
+}));
+$('#btnClearHist').addEventListener('click', () => {
+  if (!rounds.length || !confirm('確定要清除所有歷史紀錄嗎？圖鑑與成就會一起清空，無法復原。')) return;
+  rounds = []; unlocked = {}; saveRounds();
+  try{ localStorage.removeItem(ACH_KEY); }catch(e){}
+  renderAll();
+});
+
+evaluateAch(true);
 renderAll();
 </script>
 </body>
