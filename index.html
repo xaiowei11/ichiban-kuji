@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一番賞 抽獎</title>
+<style>
+:root{
+  --red:#c4161c; --deep:#7a0c10; --gold:#f6c744; --cream:#fff6e0; --ink:#2a1a14;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{
+  min-height:100vh; color:var(--cream);
+  font-family:"PingFang TC","Microsoft JhengHei","微軟正黑體","Noto Sans TC",Arial,sans-serif;
+  background:
+    radial-gradient(circle at 50% -10%,#e0282e 0,#8e0f14 55%,#5a070a 100%) fixed;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.07;
+  background:repeating-radial-gradient(circle at 0 100%,transparent 0 14px,#fff 14px 16px);
+  background-size:48px 24px;
+}
+header{text-align:center; padding:28px 16px 8px; position:relative}
+h1{
+  margin:0; font-size:clamp(40px,9vw,72px); letter-spacing:.18em; font-weight:900; color:var(--gold);
+  text-shadow:0 3px 0 #9b6a00,0 6px 14px rgba(0,0,0,.45);
+}
+header p{margin:6px 0 0; opacity:.9; letter-spacing:.08em}
+
+main{
+  position:relative; max-width:1180px; margin:18px auto 40px; padding:0 16px;
+  display:grid; grid-template-columns:1fr 330px; gap:20px; align-items:start;
+}
+@media(max-width:900px){ main{grid-template-columns:1fr} }
+
+.panel{
+  background:rgba(0,0,0,.26); border:2px solid rgba(246,199,68,.55); border-radius:16px; padding:16px;
+}
+.panel h2{margin:0 0 10px; font-size:17px; letter-spacing:.12em; color:var(--gold)}
+
+.toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px}
+.counter{flex:1; min-width:180px}
+.counter b{font-size:22px; color:var(--gold)}
+.bar{height:8px; border-radius:99px; background:rgba(255,255,255,.18); overflow:hidden; margin-top:6px}
+.bar i{display:block; height:100%; background:linear-gradient(90deg,#ffe28a,#f6c744); width:0; transition:width .4s}
+.btn{
+  font:inherit; font-weight:800; letter-spacing:.08em; cursor:pointer; border:0; border-radius:999px;
+  padding:10px 20px; color:var(--deep); background:linear-gradient(180deg,#ffe28a,#f0b21c);
+  box-shadow:0 3px 0 #9b6a00; transition:transform .1s;
+}
+.btn:active{transform:translateY(2px); box-shadow:0 1px 0 #9b6a00}
+.btn.ghost{background:transparent; color:var(--cream); border:2px solid rgba(255,246,224,.5); box-shadow:none; padding:8px 16px}
+.btn.ghost:active{transform:none}
+
+/* ---------- 抽獎券堆 ---------- */
+#board{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(58px,1fr)); gap:12px 10px; padding:6px 4px 10px;
+}
+.ticket{
+  position:relative; aspect-ratio:3/4; border:0; padding:0; cursor:pointer; border-radius:6px; overflow:hidden;
+  background:linear-gradient(160deg,#fffaf0,#ffe6b0); color:var(--ink);
+  font:800 15px/1 Arial,sans-serif;
+  display:flex; align-items:flex-end; justify-content:center; padding-bottom:22%;
+  transform:rotate(var(--r)); transition:transform .15s, box-shadow .15s;
+  box-shadow:0 3px 0 #b88a2a,0 6px 10px rgba(0,0,0,.35);
+}
+.ticket::before{
+  content:"★ ★"; position:absolute; inset:0 0 auto 0; height:30%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--red); color:var(--gold); font-size:9px; letter-spacing:2px;
+  border-bottom:2px dashed rgba(255,255,255,.55);
+}
+.ticket:hover,.ticket:focus-visible{transform:translateY(-8px) rotate(0) scale(1.08); z-index:2; outline:none;
+  box-shadow:0 3px 0 #b88a2a,0 14px 18px rgba(0,0,0,.45)}
+.ticket.done{cursor:default; opacity:.4; filter:grayscale(.7); transform:none; box-shadow:none}
+.ticket.done::before{background:#666}
+.stamp{
+  position:absolute; left:50%; top:56%; width:70%; aspect-ratio:1; transform:translate(-50%,-50%) rotate(-14deg);
+  border:2px solid var(--c); color:var(--c); border-radius:50%; background:rgba(255,255,255,.8);
+  display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:900;
+}
+
+/* ---------- 側欄 ---------- */
+.side{display:flex; flex-direction:column; gap:20px}
+ul.list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+ul.list li{display:flex; align-items:center; gap:8px; font-size:14px}
+.tag{
+  flex:none; min-width:62px; text-align:center; padding:3px 8px; border-radius:6px;
+  font-weight:900; font-size:13px; color:#fff; letter-spacing:.04em;
+}
+.pt{flex:1; line-height:1.3}
+.cnt{flex:none; opacity:.9}
+.cnt b{font-size:17px; color:var(--gold)}
+li.out{opacity:.4}
+li.out .pt{text-decoration:line-through}
+li.lastone .tag{background:#111; color:var(--gold); border:1px solid var(--gold)}
+#history{max-height:240px; overflow:auto; padding-right:4px}
+#history li{font-size:13px; opacity:.95}
+#history .n{flex:none; width:44px; opacity:.7}
+.empty{opacity:.6; font-size:13px}
+
+/* ---------- 抽獎彈窗 ---------- */
+#overlay{
+  position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+  background:rgba(30,0,2,.82); backdrop-filter:blur(3px); padding:16px;
+}
+#hint{margin:0; font-size:clamp(16px,4vw,22px); font-weight:800; letter-spacing:.08em; text-align:center; min-height:1.6em}
+.big-ticket{
+  position:relative; width:min(92vw,580px); height:min(56vw,280px); border-radius:14px; overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.65); user-select:none; -webkit-user-select:none; touch-action:none;
+  background:var(--cream); animation:pull .5s cubic-bezier(.2,1.2,.4,1);
+}
+@keyframes pull{from{transform:translateY(90px) rotate(-7deg) scale(.55); opacity:0}to{transform:none; opacity:1}}
+.face{
+  position:absolute; inset:0; display:flex; align-items:center; gap:clamp(10px,3vw,22px); padding:0 clamp(16px,5vw,34px);
+  background:repeating-linear-gradient(45deg,#fff6e0 0 12px,#fff0cf 12px 24px); color:var(--ink);
+}
+.face.win{box-shadow:inset 0 0 0 5px var(--glow),inset 0 0 40px var(--glow); animation:glow 1.2s ease-in-out infinite alternate}
+@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.06)}}
+.face .emoji{font-size:clamp(60px,17vw,116px); flex:none; line-height:1}
+.face.win .emoji{animation:bounce .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bounce{from{transform:scale(.2) rotate(-30deg)}to{transform:none}}
+.face .rank{font-size:clamp(26px,7vw,46px); font-weight:900; line-height:1.1}
+.face .ptitle{font-size:clamp(17px,4.4vw,26px); font-weight:800; margin-top:4px}
+.face .pdesc{font-size:clamp(12px,3vw,15px); margin-top:6px; opacity:.75}
+.face .note{margin-top:8px; font-size:clamp(12px,3vw,15px); font-weight:800; color:var(--red)}
+.cover{
+  position:absolute; inset:0; color:var(--gold); text-align:center;
+  background:
+    linear-gradient(135deg,#d71920,#9d0f15);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+}
+.cover::before{content:""; position:absolute; inset:8px; border:3px solid var(--gold); border-radius:8px; opacity:.85}
+.cover .t1{font-size:clamp(34px,9vw,62px); font-weight:900; letter-spacing:.2em; text-shadow:0 3px 0 #6b0a0e}
+.cover .no{font:800 clamp(16px,4vw,24px) Arial,sans-serif; letter-spacing:.2em; color:#ffe9a8}
+.tab{
+  position:absolute; top:50%; width:56px; height:56px; margin-top:-28px; border-radius:50%; border:0; cursor:grab;
+  background:radial-gradient(circle at 35% 30%,#fff1b0,#f0b21c 70%); color:var(--deep);
+  font:900 18px "PingFang TC","Microsoft JhengHei",sans-serif; touch-action:none;
+  box-shadow:0 0 0 4px rgba(122,12,16,.45),0 6px 12px rgba(0,0,0,.4);
+  animation:pulse 1.2s ease-in-out infinite;
+}
+.tab.grabbing{cursor:grabbing; animation:none}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(246,199,68,.35),0 6px 12px rgba(0,0,0,.4)}}
+.actions{display:flex; gap:12px; min-height:48px}
+#confetti{position:fixed; inset:0; z-index:60; pointer-events:none}
+/* 手機橫放等矮螢幕：縮小抽獎券，避免內容被切掉 */
+@media(max-height:520px){
+  #overlay{gap:8px; padding:8px; overflow:auto; justify-content:flex-start}
+  #hint{font-size:15px; min-height:1.3em}
+  .big-ticket{height:min(36vh,180px); width:min(92vw,420px); flex:none; margin:auto 0}
+  .face .emoji{font-size:clamp(44px,12vh,72px)}
+  .face .rank{font-size:clamp(20px,6vh,30px)}
+  .face .ptitle{font-size:clamp(14px,4.5vh,20px)}
+  .face .pdesc,.face .note{display:none}
+  .cover .t1{font-size:clamp(26px,9vh,40px)}
+  .cover .no{font-size:14px}
+  .tab{width:44px; height:44px; margin-top:-22px; font-size:15px}
+  .actions{min-height:0}
+  .btn{padding:7px 16px}
+}
+@media(max-width:360px){
+  main{padding:0 10px}
+  .panel{padding:12px}
+  #board{grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:10px 8px}
+}
+@media(prefers-reduced-motion:reduce){ .tab,.face.win,.big-ticket{animation:none} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>一番賞</h1>
+  <p>從票堆裡挑一張你的幸運券，拉開它，看看是什麼獎！</p>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="toolbar">
+      <div class="counter">
+        剩餘 <b id="left">0</b> / <span id="total">0</span> 張
+        <div class="bar"><i id="barFill"></i></div>
+      </div>
+      <button class="btn" id="btnRandom">🎲 隨機抽一張</button>
+      <button class="btn ghost" id="btnReset">重新洗牌</button>
+    </div>
+    <div id="board" aria-label="抽獎券堆"></div>
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <h2>獎項一覽</h2>
+      <ul class="list" id="prizeList"></ul>
+    </section>
+    <section class="panel">
+      <h2>抽獎紀錄</h2>
+      <ul class="list" id="history"></ul>
+    </section>
+  </aside>
+</main>
+
+<div id="overlay" hidden>
+  <p id="hint"></p>
+  <div class="big-ticket" id="bigTicket">
+    <div class="face" id="face"></div>
+    <div class="cover" id="cover"></div>
+    <button class="tab" id="tab" aria-label="拉開抽獎券（按 Enter 也可以）">拉</button>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btnTear">直接拉開</button>
+    <button class="btn ghost" id="btnClose">放回去</button>
+    <button class="btn" id="btnTake" hidden>收下獎品</button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ============================================================
+   ✏️ 獎品設定：想改獎品、數量，直接改這裡就好
+   count   = 這個獎有幾張      fx = 抽中時的彩帶數量
+   券的總數 = 所有 count 加起來（目前 80 張）。改完後會自動重新洗牌。
+   ============================================================ */
+const PRIZES = [
+  { id:'A', name:'A賞', title:'限定大型公仔',     emoji:'🧸', count:1,  color:'#d4a017', fx:260, desc:'全場最大獎，擺在桌上超有存在感' },
+  { id:'B', name:'B賞', title:'造型抱枕',         emoji:'🛋️', count:2,  color:'#c4161c', fx:180, desc:'軟綿綿，午睡神器' },
+  { id:'C', name:'C賞', title:'陶瓷馬克杯',       emoji:'☕', count:3,  color:'#7b3fe4', fx:130, desc:'每天早上的咖啡有儀式感了' },
+  { id:'D', name:'D賞', title:'壓克力立牌',       emoji:'🖼️', count:6,  color:'#1e7fd6', fx:90,  desc:'桌面小擺飾' },
+  { id:'E', name:'E賞', title:'限定毛巾',         emoji:'🧣', count:10, color:'#119c6a', fx:60,  desc:'吸水性很好' },
+  { id:'F', name:'F賞', title:'橡膠掛飾',         emoji:'🔑', count:16, color:'#e8761a', fx:40,  desc:'掛在包包或鑰匙圈上' },
+  { id:'G', name:'G賞', title:'角色貼紙組',       emoji:'🌟', count:42, color:'#6b7280', fx:25,  desc:'參加獎，每張都有獎！' },
+];
+// 抽走「最後一張券」的人，額外獲得這個獎
+const LAST_ONE = { id:'LAST', name:'Last One賞', title:'特別色限定公仔', emoji:'👑', color:'#b8860b', fx:320, desc:'只有最後一張的人拿得到' };
+/* ============================================================ */
+
+const STORE = 'ichiban-kuji-v1';
+const $ = s => document.querySelector(s);
+const PRIZE_BY_ID = Object.fromEntries(PRIZES.map(p => [p.id, p]));
+const TOTAL = PRIZES.reduce((a, p) => a + p.count, 0);
+const SIG = PRIZES.map(p => p.id + p.count).join('|');
+
+/* ---------- 狀態 ---------- */
+function shuffle(a){
+  const r = new Uint32Array(a.length);
+  crypto.getRandomValues(r);
+  for (let i = a.length - 1; i > 0; i--){
+    const j = r[i] % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function newState(){
+  const order = [];
+  PRIZES.forEach(p => { for (let i = 0; i < p.count; i++) order.push(p.id); });
+  return { sig:SIG, order:shuffle(order), drawn:{}, history:[], lastDone:false };
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (s && s.sig === SIG && s.order.length === TOTAL) return s;
+  }catch(e){}
+  return newState();
+}
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){} }
+let state = load();
+const drawnCount = () => Object.keys(state.drawn).length;
+const remainingOf = id => state.order.reduce((n, pid, i) => n + (pid === id && !state.drawn[i] ? 1 : 0), 0);
+
+/* ---------- 畫面 ---------- */
+function renderBoard(){
+  const board = $('#board');
+  board.innerHTML = '';
+  state.order.forEach((id, i) => {
+    const b = document.createElement('button');
+    b.className = 'ticket';
+    b.style.setProperty('--r', (((i * 37) % 11) - 5) * 0.9 + 'deg');
+    if (state.drawn[i]){
+      b.classList.add('done');
+      b.disabled = true;
+      b.setAttribute('aria-label', `第 ${i + 1} 號，已抽，${PRIZE_BY_ID[id].name}`);
+      b.innerHTML = `<span class="stamp" style="--c:${PRIZE_BY_ID[id].color}">${id}</span>`;
+    } else {
+      b.setAttribute('aria-label', `抽第 ${i + 1} 號券`);
+      b.textContent = i + 1;
+      b.addEventListener('click', () => openTicket(i));
+    }
+    board.appendChild(b);
+  });
+}
+function renderSide(){
+  const left = TOTAL - drawnCount();
+  $('#left').textContent = left;
+  $('#total').textContent = TOTAL;
+  $('#barFill').style.width = (left / TOTAL * 100) + '%';
+
+  $('#prizeList').innerHTML = PRIZES.map(p => {
+    const rem = remainingOf(p.id);
+    return `<li class="${rem === 0 ? 'out' : ''}">
+      <span class="tag" style="background:${p.color}">${p.name}</span>
+      <span class="pt">${p.emoji} ${p.title}</span>
+      <span class="cnt"><b>${rem}</b>/${p.count}</span></li>`;
+  }).join('') + `<li class="lastone ${state.lastDone ? 'out' : ''}">
+      <span class="tag">Last One</span>
+      <span class="pt">${LAST_ONE.emoji} ${LAST_ONE.title}</span>
+      <span class="cnt">${state.lastDone ? '已送出' : '待定'}</span></li>`;
+
+  $('#history').innerHTML = state.history.length
+    ? state.history.map(h => {
+        const p = h.id === 'LAST' ? LAST_ONE : PRIZE_BY_ID[h.id];
+        return `<li><span class="n">${h.id === 'LAST' ? '★' : '第' + h.n + '抽'}</span>
+          <span class="tag" style="background:${h.id === 'LAST' ? '#111;color:#f6c744' : p.color}">${p.name}</span>
+          <span class="pt">${p.title}</span></li>`;
+      }).join('')
+    : '<li class="empty">還沒有人抽，快選一張吧</li>';
+}
+function renderAll(){ renderBoard(); renderSide(); }
+
+/* ---------- 彈窗：拉開抽獎券 ---------- */
+const overlay = $('#overlay'), big = $('#bigTicket'), face = $('#face'), cover = $('#cover'),
+      tab = $('#tab'), hint = $('#hint'),
+      btnTear = $('#btnTear'), btnClose = $('#btnClose'), btnTake = $('#btnTake');
+let cur = -1, prog = 0, locked = false, revealed = false, dragging = false, busy = false,
+    startX = 0, startP = 0, pendingLast = false;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function renderFace(p, note){
+  face.innerHTML = `<div class="emoji">${p.emoji}</div>
+    <div class="txt">
+      <div class="rank" style="color:${p.color}">${p.name}</div>
+      <div class="ptitle">${p.title}</div>
+      <div class="pdesc">${p.desc || ''}</div>
+      ${note ? `<div class="note">${note}</div>` : ''}
+    </div>`;
+}
+function setProgress(p){
+  prog = p;
+  const edge = 100 - p * 100;          // 封面還留到的位置（%）
+  const pts = ['0 0'];
+  const steps = 16;
+  for (let k = 0; k <= steps; k++){    // 撕邊的鋸齒
+    const x = Math.max(0, edge - (k % 2 ? 1.4 : 0));
+    pts.push(`${x}% ${k / steps * 100}%`);
+  }
+  pts.push('0 100%');
+  cover.style.clipPath = `polygon(${pts.join(',')})`;
+  tab.style.left = `calc(${edge}% - 66px)`;
+  tab.style.opacity = p > 0.96 ? 0 : 1;
+}
+function animateTo(target, done){
+  busy = true;
+  const from = prog, t0 = performance.now(), dur = 380;
+  (function step(t){
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    setProgress(from + (target - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+    else { busy = false; if (done) done(); }
+  })(t0);
+}
+function openTicket(i){
+  cur = i; locked = false; revealed = false; dragging = false; busy = false; pendingLast = false;
+  renderFace(PRIZE_BY_ID[state.order[i]]);
+  face.className = 'face';
+  cover.innerHTML = `<div class="t1">一番賞</div><div class="no">NO. ${String(i + 1).padStart(2, '0')}</div>`;
+  hint.textContent = '抓住金色圓鈕，往左拉開抽獎券！';
+  btnTear.hidden = false; btnClose.hidden = false; btnTake.hidden = true;
+  tab.hidden = false;
+  setProgress(0);
+  overlay.hidden = false;
+  big.style.animation = 'none'; void big.offsetWidth; big.style.animation = '';
+}
+function closeOverlay(){
+  overlay.hidden = true; cur = -1;
+}
+function finish(){
+  if (revealed) return;
+  revealed = true; busy = false; dragging = false; locked = true;
+  setProgress(1);
+  const id = state.order[cur], p = PRIZE_BY_ID[id];
+  state.drawn[cur] = true;
+  state.history.unshift({ n:drawnCount(), ticket:cur, id });
+  if (drawnCount() === TOTAL){
+    state.lastDone = true;
+    pendingLast = true;
+    state.history.unshift({ n:'★', ticket:cur, id:'LAST' });
+  }
+  save(); renderAll();
+  face.classList.add('win');
+  face.style.setProperty('--glow', p.color);
+  hint.textContent = `恭喜抽中「${p.name}」${p.title}！`;
+  btnTear.hidden = true; btnClose.hidden = true; btnTake.hidden = false;
+  btnTake.textContent = pendingLast ? '你抽到最後一張了！領取 Last One 賞 →' : '收下獎品';
+  burst(p.fx);
+}
+function showLast(){
+  pendingLast = false;
+  renderFace(LAST_ONE, '你抽走了最後一張券，Last One 賞也是你的！');
+  face.classList.remove('win'); void face.offsetWidth; face.classList.add('win');
+  face.style.setProperty('--glow', LAST_ONE.color);
+  hint.textContent = `🎊 Last One 賞：${LAST_ONE.title}`;
+  btnTake.textContent = '收下獎品';
+  burst(LAST_ONE.fx);
+}
+
+tab.addEventListener('pointerdown', e => {
+  if (revealed || busy) return;
+  dragging = true; locked = true; btnClose.hidden = true; btnTear.hidden = true;
+  startX = e.clientX; startP = prog;
+  tab.setPointerCapture(e.pointerId);
+  tab.classList.add('grabbing');
+  hint.textContent = '繼續往左拉…';
+  e.preventDefault();
+});
+tab.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  setProgress(clamp(startP + (startX - e.clientX) / big.clientWidth, 0, 1));
+  if (prog >= 0.98) finish();
+});
+function endDrag(){
+  tab.classList.remove('grabbing');
+  if (!dragging) return;
+  dragging = false;
+  if (prog > 0.4) animateTo(1, finish);
+  else animateTo(0, () => { hint.textContent = '拉過頭一點才會打開喔，再試一次！'; });
+}
+tab.addEventListener('pointerup', endDrag);
+tab.addEventListener('pointercancel', endDrag);
+tab.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && !revealed && !busy){ e.preventDefault(); autoTear(); }
+});
+function autoTear(){
+  if (revealed || busy || dragging) return;
+  locked = true; btnClose.hidden = true; btnTear.hidden = true;
+  animateTo(1, finish);
+}
+btnTear.addEventListener('click', autoTear);
+btnClose.addEventListener('click', () => { if (!locked) closeOverlay(); });
+btnTake.addEventListener('click', () => { pendingLast ? showLast() : closeOverlay(); });
+overlay.addEventListener('click', e => { if (e.target === overlay && !locked) closeOverlay(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !overlay.hidden && !locked) closeOverlay(); });
+
+/* ---------- 工具列 ---------- */
+$('#btnRandom').addEventListener('click', () => {
+  const free = state.order.map((_, i) => i).filter(i => !state.drawn[i]);
+  if (!free.length){ alert('券都抽完了！按「重新洗牌」可以再玩一次。'); return; }
+  openTicket(free[crypto.getRandomValues(new Uint32Array(1))[0] % free.length]);
+});
+$('#btnReset').addEventListener('click', () => {
+  if (!confirm('確定要重新洗牌嗎？目前的抽獎紀錄會全部清空。')) return;
+  state = newState(); save(); renderAll();
+});
+
+/* ---------- 彩帶 ---------- */
+const cv = $('#confetti'), cx = cv.getContext('2d');
+let parts = [], running = false;
+const COLORS = ['#f6c744', '#e5322d', '#ffffff', '#4aa3ff', '#6be39b', '#ff9bd0'];
+function fit(){ cv.width = innerWidth; cv.height = innerHeight; }
+addEventListener('resize', fit); fit();
+function burst(n){
+  for (let i = 0; i < n; i++){
+    parts.push({
+      x:cv.width / 2, y:cv.height * 0.45,
+      vx:(Math.random() - .5) * 16, vy:-Math.random() * 15 - 3, g:.38,
+      w:6 + Math.random() * 7, h:4 + Math.random() * 5,
+      c:COLORS[(Math.random() * COLORS.length) | 0],
+      r:Math.random() * 6, vr:(Math.random() - .5) * .45, life:110 + Math.random() * 70
+    });
+  }
+  if (!running){ running = true; requestAnimationFrame(tick); }
+}
+function tick(){
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts = parts.filter(p => p.life > 0 && p.y < cv.height + 30);
+  for (const p of parts){
+    p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.r += p.vr; p.life--;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r);
+    cx.globalAlpha = Math.min(1, p.life / 30);
+    cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    cx.restore();
+  }
+  if (parts.length) requestAnimationFrame(tick); else running = false;
+}
+
+renderAll();
+</script>
+</body>
+</html>
